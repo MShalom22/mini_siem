@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sys
 from parser import parse_log
@@ -19,6 +20,8 @@ def read_logs():
                 print(f"Skipping malformed log at line {line_number}", file=sys.stderr)
                 continue
 
+            identity = f"{log_path}:{line_number}:{line.rstrip()}"
+            log["source_id"] = hashlib.sha256(identity.encode("utf-8")).hexdigest()
             print(log)
 
             insert_log(log)
