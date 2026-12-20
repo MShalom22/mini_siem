@@ -4,7 +4,7 @@ def init_db():
     conn = sqlite3.connect("siem.db")
     cursor = conn.cursor()
 
-    # Recreate logs table
+    # Create logs table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS logs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -15,7 +15,7 @@ def init_db():
         )
     """)
 
-    # Recreate alerts table
+    # Create alerts table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS alerts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -25,9 +25,12 @@ def init_db():
         )
     """)
 
-    # Clear old data (for now)
-    cursor.execute("DROP TABLE IF EXISTS logs")
-    cursor.execute("DROP TABLE IF EXISTS alerts")
+    # Nullable identifiers preserve existing records during migration.
+    for table in ("logs", "alerts"):
+        columns = {row[1] for row in cursor.execute(f"PRAGMA table_info({table})")}
+        if "source_id" not in columns:
+            cursor.execute(f"ALTER TABLE {table} ADD COLUMN source_id TEXT")
+        cursor.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {table}_source_id ON {table}(source_id)")
 
     conn.commit()
     conn.close()
@@ -37,9 +40,9 @@ def insert_log(log):
     cursor = conn.cursor()
 
     cursor.execute("""
-        INSERT INTO logs (timestamp, event_type, user, ip)
-        VALUES (?, ?, ?, ?)
-    """, (log["timestamp"], log["event_type"], log["user"], log["ip"]))
+        INSERT INTO logs (timestamp, event_type, user, ip, source_id)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT(source_id) DO NOTHING
+    """, (log["timestamp"], log["event_type"], log["user"], log["ip"], log.get("source_id")))
 
     conn.commit()
     conn.close()
@@ -49,9 +52,9 @@ def insert_alert(log, reason):
     cursor = conn.cursor()
 
     cursor.execute("""
-        INSERT INTO alerts (timestamp, ip, reason)
-        VALUES (?, ?, ?)
-    """, (log["timestamp"], log["ip"], reason))
+        INSERT INTO alerts (timestamp, ip, reason, source_id)
+        VALUES (?, ?, ?, ?) ON CONFLICT(source_id) DO NOTHING
+    """, (log["timestamp"], log["ip"], reason, log.get("source_id")))
 
     conn.commit()
     conn.close()
