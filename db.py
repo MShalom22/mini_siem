@@ -4,7 +4,7 @@ def init_db():
     conn = sqlite3.connect("siem.db")
     cursor = conn.cursor()
 
-    # Recreate logs table
+    # Create logs table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS logs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -15,7 +15,7 @@ def init_db():
         )
     """)
 
-    # Recreate alerts table
+    # Create alerts table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS alerts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,10 +24,6 @@ def init_db():
             reason TEXT
         )
     """)
-
-    # Clear old data (for now)
-    cursor.execute("DROP TABLE IF EXISTS logs")
-    cursor.execute("DROP TABLE IF EXISTS alerts")
 
     conn.commit()
     conn.close()
