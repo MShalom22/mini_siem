@@ -23,6 +23,19 @@ class DatabaseInitializationTests(unittest.TestCase):
             )}
         self.assertTrue({'logs', 'alerts'}.issubset(tables))
 
+    def test_duplicate_source_identity(self):
+        init_db()
+        event = {"timestamp": "2026-01-01 00:00:00",
+                 "event_type": "LOGIN_FAILED", "user": "demo",
+                 "ip": "192.0.2.1", "source_id": "source-line-1"}
+        for _ in range(2):
+            insert_log(event)
+            insert_alert(event, "test")
+        insert_log(dict(event, source_id="source-line-2"))
+        with sqlite3.connect("siem.db") as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM logs").fetchone()[0], 2)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0], 1)
+
     def test_reinitialization_preserves_records(self):
         event = {'timestamp': '2026-01-01 00:00:00',
                  'event_type': 'LOGIN_FAILED', 'user': 'demo',
