@@ -1,4 +1,5 @@
 import os
+import sys
 from parser import parse_log
 from db import init_db, insert_log, insert_alert
 from analytics import get_all_alerts, get_top_attacker, count_failed_logins
@@ -8,9 +9,15 @@ def read_logs():
     alerted_ips = set()
 
     log_path = os.path.join("data", "logs.txt")
-    with open(log_path, "r") as file:
-        for line in file:
-            log = parse_log(line)
+    with open(log_path, "r", encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+            try:
+                log = parse_log(line)
+            except ValueError:
+                print(f"Skipping malformed log at line {line_number}", file=sys.stderr)
+                continue
 
             print(log)
 
